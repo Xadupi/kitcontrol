@@ -26,7 +26,7 @@ jobs:
     # Ubuntu 22.04 : glibc plus ancienne, les .deb/.rpm marchent sur plus de distributions
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
 
@@ -58,7 +58,7 @@ jobs:
           sudo ln -sfn "$JAVA_HOME_17_X64" /usr/lib/jvm/java-17-openjdk
           packaging/build-all.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: paquets
           path: |
@@ -71,10 +71,10 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           name: paquets
           path: artefacts
@@ -85,7 +85,7 @@ jobs:
           cargo build --release -p kitcontrol -p kitcontrol-admin
           useradd -m b && chown -R b: .
           su b -c 'cd packaging/linux && PKGDEST=$PWD/../../dist BUILDDIR=$PWD/../../target/makepkg makepkg -f --nodeps'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: arch
           path: dist/*.pkg.tar.zst
@@ -95,7 +95,7 @@ jobs:
     needs: [construire, arch]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: a
       - name: Publication
