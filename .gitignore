@@ -1,0 +1,8 @@
+target/
+dist/
+packaging/linux/pkg/
+packaging/linux/src/
+__pycache__/
+KitControl.tar.gz
+*.keystore
+CLAUDE.local.md

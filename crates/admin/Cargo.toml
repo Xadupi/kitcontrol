@@ -1,0 +1,23 @@
+[package]
+name = "kitcontrol-admin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "KitControl — fenêtre de réglages"
+
+[[bin]]
+name = "kitcontrol-admin"
+path = "src/main.rs"
+
+[dependencies]
+kitcontrol-common.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq.workspace = true
+image.workspace = true
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+dirs = "5.0"
+base64 = "0.22"
+

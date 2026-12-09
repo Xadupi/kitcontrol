@@ -1,0 +1,6 @@
+#!/bin/sh
+# Active le service KitControl pour tous les utilisateurs (au prochain login).
+systemctl --global enable kitcontrol.service >/dev/null 2>&1 || true
+command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || true
+echo "KitControl installé : reconnectez-vous ou lancez « systemctl --user start kitcontrol »."
+exit 0

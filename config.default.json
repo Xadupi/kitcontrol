@@ -1,0 +1,61 @@
+{
+  "serveur": {
+    "port": 8765,
+    "disque": "/home",
+    "capteur_temp_cpu": "k10temp",
+    "capteur_temp_gpu": "amdgpu"
+  },
+  "telephone": {
+    "paysage": true,
+    "luminosite_jour": 60,
+    "luminosite_nuit": 8,
+    "nuit_debut": 22,
+    "nuit_fin": 7
+  },
+  "affichage": {
+    "rafraichissement_ms": 2000,
+    "format_24h": true,
+    "afficher_secondes": false,
+    "cartes": ["cpu", "ram", "disque", "batterie", "reseau", "gpu"],
+    "seuil_orange": 75,
+    "seuil_rouge": 90,
+    "musique": true,
+    "colonnes_boutons": 4,
+    "rangees_boutons": 0,
+    "afficher_libelles": true,
+    "couleurs": {
+      "fond": "#0d0f12",
+      "carte": "#171a1f",
+      "texte": "#e6e8eb",
+      "secondaire": "#8a919a",
+      "accent": "#4f9dff",
+      "orange": "#f5a623",
+      "rouge": "#ff5c5c",
+      "nuit": "#b9a58a"
+    },
+    "icones_cartes": {
+      "cpu": "⚙️",
+      "ram": "📊",
+      "disque": "💾",
+      "batterie": "🔋",
+      "reseau": "🌐",
+      "gpu": "🎮",
+      "uptime": "⏱️",
+      "musique": "🎵"
+    }
+  },
+  "actions": [
+    {"id": "kituber",  "label": "KiTuber",     "icone": "kituber.png",           "cmd": ["sh", "-c", "exec kituber"]},
+    {"id": "firefox",  "label": "Firefox",     "icone": "app:firefox",           "cmd": ["firefox"]},
+    {"id": "konsole",  "label": "Terminal",    "icone": "app:org.kde.konsole",   "cmd": ["konsole"]},
+    {"id": "dolphin",  "label": "Fichiers",    "icone": "app:org.kde.dolphin",   "cmd": ["dolphin"]},
+    {"id": "shot",     "label": "Capture",     "icone": "app:org.kde.spectacle", "cmd": ["spectacle", "-b", "-f", "-n"]},
+    {"id": "monitor",  "label": "Moniteur",    "icone": "app:org.kde.plasma-systemmonitor", "cmd": ["plasma-systemmonitor"]},
+    {"id": "micmute",  "label": "Micro",       "icone": "micro.svg",                   "cmd": ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]},
+    {"id": "lock",     "label": "Verrouiller", "icone": "verrou.svg",            "cmd": ["@verrouiller"]},
+    {"id": "voldown",  "label": "Vol −",       "icone": "vol-moins.svg",         "cmd": ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]},
+    {"id": "mute",     "label": "Muet",        "icone": "muet.svg",              "cmd": ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]},
+    {"id": "volup",    "label": "Vol +",       "icone": "vol-plus.svg",          "cmd": ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]},
+    {"id": "admin",    "label": "Réglages",    "icone": "⚙️",                     "cmd": ["@admin"]}
+  ]
+}

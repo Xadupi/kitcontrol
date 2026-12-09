@@ -1,0 +1,61 @@
+{
+  "serveur": {
+    "port": 8765,
+    "disque": "C:\\",
+    "capteur_temp_cpu": "",
+    "capteur_temp_gpu": ""
+  },
+  "telephone": {
+    "paysage": true,
+    "luminosite_jour": 60,
+    "luminosite_nuit": 8,
+    "nuit_debut": 22,
+    "nuit_fin": 7
+  },
+  "affichage": {
+    "rafraichissement_ms": 2000,
+    "format_24h": true,
+    "afficher_secondes": false,
+    "cartes": ["cpu", "ram", "disque", "batterie", "reseau", "uptime"],
+    "seuil_orange": 75,
+    "seuil_rouge": 90,
+    "musique": true,
+    "colonnes_boutons": 4,
+    "rangees_boutons": 0,
+    "afficher_libelles": true,
+    "couleurs": {
+      "fond": "#0d0f12",
+      "carte": "#171a1f",
+      "texte": "#e6e8eb",
+      "secondaire": "#8a919a",
+      "accent": "#4f9dff",
+      "orange": "#f5a623",
+      "rouge": "#ff5c5c",
+      "nuit": "#b9a58a"
+    },
+    "icones_cartes": {
+      "cpu": "⚙️",
+      "ram": "📊",
+      "disque": "💾",
+      "batterie": "🔋",
+      "reseau": "🌐",
+      "gpu": "🎮",
+      "uptime": "⏱️",
+      "musique": "🎵"
+    }
+  },
+  "actions": [
+    {"id": "explorer", "label": "Fichiers",     "icone": "📁", "cmd": ["explorer.exe"]},
+    {"id": "browser",  "label": "Navigateur",   "icone": "🌐", "cmd": ["cmd", "/c", "start", "", "https://"]},
+    {"id": "terminal", "label": "Terminal",     "icone": "💻", "cmd": ["cmd", "/c", "start", "", "wt.exe"]},
+    {"id": "taskmgr",  "label": "Tâches",       "icone": "📈", "cmd": ["taskmgr.exe"]},
+    {"id": "snip",     "label": "Capture",      "icone": "📷", "cmd": ["cmd", "/c", "start", "", "ms-screenclip:"]},
+    {"id": "settings", "label": "Paramètres",   "icone": "🛠️", "cmd": ["cmd", "/c", "start", "", "ms-settings:"]},
+    {"id": "playpause","label": "Lecture",      "icone": "⏯️", "cmd": ["@touche", "lecture"]},
+    {"id": "lock",     "label": "Verrouiller",  "icone": "verrou.svg",    "cmd": ["@verrouiller"]},
+    {"id": "voldown",  "label": "Vol −",        "icone": "vol-moins.svg", "cmd": ["@touche", "volume-"]},
+    {"id": "mute",     "label": "Muet",         "icone": "muet.svg",      "cmd": ["@touche", "muet"]},
+    {"id": "volup",    "label": "Vol +",        "icone": "vol-plus.svg",  "cmd": ["@touche", "volume+"]},
+    {"id": "admin",    "label": "Réglages",     "icone": "⚙️",            "cmd": ["@admin"]}
+  ]
+}

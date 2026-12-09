@@ -1,0 +1,33 @@
+[package]
+name = "kitcontrol-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "kitcontrol"
+crate-type = ["cdylib", "lib"]
+path = "src/lib.rs"
+
+[dependencies]
+kitcontrol-common.workspace = true
+serde_json.workspace = true
+ureq.workspace = true
+image.workspace = true
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
+libc = "0.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts", "android-native-activity"] }
+winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
+android_logger = "0.14"
+log = "0.4"
+
+# Sur PC (aperçu) : `cargo run -p kitcontrol-android --bin apercu --features apercu`
+[features]
+apercu = ["eframe/x11", "eframe/wayland"]
+
+[[bin]]
+name = "apercu"
+path = "src/apercu.rs"
+required-features = ["apercu"]

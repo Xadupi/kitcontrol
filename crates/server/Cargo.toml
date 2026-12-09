@@ -1,0 +1,81 @@
+[package]
+name = "kitcontrol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description.workspace = true
+
+[[bin]]
+name = "kitcontrol"
+path = "src/main.rs"
+
+[dependencies]
+kitcontrol-common.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tiny_http = "0.12"
+sysinfo = { version = "0.32", default-features = false, features = ["system", "disk", "network", "component"] }
+resvg = { version = "0.44", default-features = false, features = ["text", "system-fonts", "raster-images"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+dirs = "5.0"
+rand = "0.8"
+base64 = "0.22"
+wait-timeout = "0.2"
+tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
+sha2 = "0.10"
+ureq = { version = "2.10", default-features = false, features = ["tls"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_Shutdown",
+    "Win32_System_Power",
+    "Win32_Foundation",
+] }
+
+# ------------------------------------------------------------------ paquets Linux
+# Les binaires/APK doivent être construits avant : packaging/build-all.sh s'en charge.
+
+[package.metadata.deb]
+name = "kitcontrol"
+maintainer = "Xadupi"
+copyright = "2026, Xadupi"
+section = "utils"
+priority = "optional"
+extended-description = """\
+Transforme un vieux téléphone Android branché en USB en écran de contrôle du PC : \
+specs, lecteur de musique et grille de boutons qui lancent des commandes."""
+depends = "adb, libc6, libgl1, libxkbcommon0"
+recommends = "playerctl, wireplumber, xdg-desktop-portal"
+maintainer-scripts = "../../packaging/linux/deb"
+assets = [
+    ["../../target/release/kitcontrol", "usr/bin/", "755"],
+    ["../../target/release/kitcontrol-admin", "usr/bin/", "755"],
+    ["../../target/kitcontrol.apk", "usr/share/kitcontrol/kitcontrol.apk", "644"],
+    ["../../icons/*", "usr/share/kitcontrol/icons/", "644"],
+    ["../../icons/kitcontrol.svg", "usr/share/icons/hicolor/scalable/apps/kitcontrol.svg", "644"],
+    ["../../packaging/linux/kitcontrol-admin.desktop", "usr/share/applications/kitcontrol-admin.desktop", "644"],
+    ["../../packaging/linux/kitcontrol.service", "usr/lib/systemd/user/kitcontrol.service", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "kitcontrol"
+summary = "Un vieux téléphone Android en écran de contrôle USB du PC"
+license = "MIT"
+post_install_script = "../../packaging/linux/postinst"
+pre_uninstall_script = "../../packaging/linux/prerm"
+assets = [
+    { source = "../../target/release/kitcontrol", dest = "/usr/bin/kitcontrol", mode = "755" },
+    { source = "../../target/release/kitcontrol-admin", dest = "/usr/bin/kitcontrol-admin", mode = "755" },
+    { source = "../../target/kitcontrol.apk", dest = "/usr/share/kitcontrol/kitcontrol.apk", mode = "644" },
+    { source = "../../icons/*", dest = "/usr/share/kitcontrol/icons/", mode = "644" },
+    { source = "../../icons/kitcontrol.svg", dest = "/usr/share/icons/hicolor/scalable/apps/kitcontrol.svg", mode = "644" },
+    { source = "../../packaging/linux/kitcontrol-admin.desktop", dest = "/usr/share/applications/kitcontrol-admin.desktop", mode = "644" },
+    { source = "../../packaging/linux/kitcontrol.service", dest = "/usr/lib/systemd/user/kitcontrol.service", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+android-tools = "*"
+mesa-libGL = "*"
+libxkbcommon = "*"

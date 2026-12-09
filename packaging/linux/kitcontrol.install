@@ -1,0 +1,8 @@
+post_install() {
+    systemctl --global enable kitcontrol.service >/dev/null 2>&1 || true
+    echo "KitControl installé : reconnectez-vous ou lancez « systemctl --user start kitcontrol »."
+}
+post_upgrade() { :; }
+pre_remove() {
+    systemctl --global disable kitcontrol.service >/dev/null 2>&1 || true
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=KitControl
+GenericName=Réglages de l'écran de contrôle
+Comment=Configurer le téléphone servant d'écran de contrôle
+Exec=kitcontrol-admin
+Icon=kitcontrol
+StartupWMClass=kitcontrol-admin
+Categories=Utility;Settings;
+Keywords=téléphone;android;stream deck;dashboard;

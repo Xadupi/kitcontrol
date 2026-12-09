@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="164" height="314" viewBox="0 0 164 314">
+  <rect width="164" height="314" fill="#0e1014"/>
+  <rect x="0" y="0" width="4" height="314" fill="#4f9dff"/>
+  <image x="34" y="70" width="96" height="96" xlink:href="ICONE"/>
+  <text x="82" y="200" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="19" fill="#e8eaf0">KitControl</text>
+  <text x="82" y="222" text-anchor="middle" font-family="DejaVu Sans" font-size="11" fill="#4f9dff">version VERSION</text>
+</svg>

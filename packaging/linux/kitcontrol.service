@@ -1,0 +1,12 @@
+[Unit]
+Description=KitControl — écran de contrôle sur téléphone Android
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/kitcontrol
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,120 @@
+# Publie une release à chaque tag vX.Y.Z :
+#   git tag v1.6.1 && git push origin v1.6.1
+# La version du tag doit être celle de Cargo.toml. Secret requis : ANDROID_KEYSTORE_B64
+# (base64 de packaging/android/kitcontrol.keystore, la clé qui signe l'APK).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag à publier (ex. v1.6.1)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  CARGO_TERM_COLOR: always
+
+jobs:
+  construire:
+    name: APK, .deb, .rpm, Windows
+    # Ubuntu 22.04 : glibc plus ancienne, les .deb/.rpm marchent sur plus de distributions
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Version du tag = version de Cargo.toml
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ "v$v" = "$TAG" ] || { echo "::error::Le tag $TAG ne correspond pas à la version $v de Cargo.toml"; exit 1; }
+
+      - name: Outils
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends gcc-mingw-w64-x86-64 nsis p7zip-full \
+            librsvg2-bin python3-pil zip pkg-config libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev
+          rustup toolchain install stable --profile minimal
+          rustup target add x86_64-pc-windows-gnu armv7-linux-androideabi
+          cargo install cargo-deb cargo-generate-rpm --locked
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Clé de signature Android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "::error::Secret ANDROID_KEYSTORE_B64 manquant"; exit 1; }
+          echo "$KEYSTORE" | base64 -d > packaging/android/kitcontrol.keystore
+
+      - name: Construction
+        run: |
+          sudo ln -sfn "$JAVA_HOME_17_X64" /usr/lib/jvm/java-17-openjdk
+          packaging/build-all.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquets
+          path: |
+            dist/*
+            target/kitcontrol.apk
+
+  arch:
+    name: Paquet Arch
+    needs: construire
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquets
+          path: artefacts
+      - name: Construction
+        run: |
+          pacman -Syu --noconfirm --needed rust pkgconf libxkbcommon wayland mesa
+          mkdir -p target dist && cp artefacts/target/kitcontrol.apk target/
+          cargo build --release -p kitcontrol -p kitcontrol-admin
+          useradd -m b && chown -R b: .
+          su b -c 'cd packaging/linux && PKGDEST=$PWD/../../dist BUILDDIR=$PWD/../../target/makepkg makepkg -f --nodeps'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: dist/*.pkg.tar.zst
+
+  publier:
+    name: Release GitHub
+    needs: [construire, arch]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: a
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir out && cp a/paquets/dist/* a/arch/*.pkg.tar.zst out/
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          cat > notes.md <<NOTES
+          ## Téléchargements
+
+          | Système | Fichier |
+          |---|---|
+          | Windows 10/11 (64 bits) | \`kitcontrol-${TAG#v}-setup.exe\` (installeur) ou \`…-windows-x64.zip\` (portable) |
+          | Debian / Ubuntu | \`kitcontrol_${TAG#v}-1_amd64.deb\` |
+          | Fedora | \`kitcontrol-${TAG#v}-1.x86_64.rpm\` |
+          | Arch Linux | \`kitcontrol-${TAG#v}-1-x86_64.pkg.tar.zst\` |
+          | Téléphone Android (6.0+) | \`kitcontrol-${TAG#v}.apk\` (installé automatiquement depuis les réglages) |
+          NOTES
+          gh release create "$TAG" out/* --title "KitControl ${TAG#v}" --notes-file notes.md --verify-tag \
+            || gh release upload "$TAG" out/* --clobber

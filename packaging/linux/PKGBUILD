@@ -1,0 +1,26 @@
+# Paquet Arch Linux de KitControl — construit par packaging/build-all.sh
+pkgname=kitcontrol
+pkgver=1.6.1
+pkgrel=1
+pkgdesc="Un vieux téléphone Android en écran de contrôle USB du PC"
+arch=('x86_64')
+license=('MIT')
+depends=('android-tools' 'libglvnd' 'libxkbcommon')
+optdepends=('playerctl: infos et contrôle de la musique'
+            'wireplumber: boutons de volume (wpctl)'
+            'xdg-desktop-portal: import d'"'"'icônes dans les réglages'
+            'android-udev: règles udev pour les téléphones Android')
+install=kitcontrol.install
+options=('!debug')
+
+package() {
+    local r="$startdir/../.."
+    install -Dm755 "$r/target/release/kitcontrol"       "$pkgdir/usr/bin/kitcontrol"
+    install -Dm755 "$r/target/release/kitcontrol-admin" "$pkgdir/usr/bin/kitcontrol-admin"
+    install -Dm644 "$r/target/kitcontrol.apk"           "$pkgdir/usr/share/kitcontrol/kitcontrol.apk"
+    install -dm755 "$pkgdir/usr/share/kitcontrol/icons"
+    install -m644 "$r"/icons/*                          "$pkgdir/usr/share/kitcontrol/icons/"
+    install -Dm644 "$r/icons/kitcontrol.svg"            "$pkgdir/usr/share/icons/hicolor/scalable/apps/kitcontrol.svg"
+    install -Dm644 "$startdir/kitcontrol-admin.desktop" "$pkgdir/usr/share/applications/kitcontrol-admin.desktop"
+    install -Dm644 "$startdir/kitcontrol.service"       "$pkgdir/usr/lib/systemd/user/kitcontrol.service"
+}
