@@ -120,7 +120,7 @@ fn tunnel_ok() -> bool {
 }
 
 /// Surveille le téléphone : à chaque (re)branchement, le reconfigure et rouvre l'appli
-/// (installée si elle manque) ; tant qu'il est branché, rétablit le tunnel s'il saute
+/// (installée si elle manque ou n'a pas la version du serveur) ; tant qu'il est branché, rétablit le tunnel s'il saute
 /// (redémarrage d'adb, changement de port…).
 pub fn surveiller() {
     let mut avant = false;
@@ -129,7 +129,8 @@ pub fn surveiller() {
         if maintenant && !avant {
             BRANCHEMENTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             println!("Téléphone branché : reconnexion");
-            if version_appli().is_none() && apk().is_some() {
+            // Appli absente ou d'une autre version que le serveur : (ré)installation
+            if version_appli().as_deref() != Some(VERSION) && apk().is_some() {
                 installer();
             } else {
                 configurer();
