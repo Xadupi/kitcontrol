@@ -9,7 +9,7 @@ use std::sync::{Mutex, OnceLock};
 
 pub const IMG_EXT: &[&str] = &["svg", "png", "jpg", "jpeg", "webp", "gif"];
 
-fn home() -> PathBuf {
+pub(crate) fn home() -> PathBuf {
     dirs::home_dir().unwrap_or_default()
 }
 
@@ -35,6 +35,81 @@ fn icon_roots() -> Vec<PathBuf> {
 }
 
 const THEMES: &[&str] = &["breeze-dark", "breeze", "Papirus-Dark", "Papirus", "hicolor", "Adwaita"];
+
+/// Nom du thème d'icônes choisi sur le système (KDE, sinon GNOME/GTK). Lu rapidement : appelé à chaque /api/rev.
+pub fn nom_theme_actif() -> Option<String> {
+    if cfg!(windows) {
+        return None;
+    }
+    let h = home();
+    let lire = |f: PathBuf, groupe: &str, cle: &str| -> Option<String> {
+        let txt = fs::read_to_string(f).ok()?;
+        let mut dedans = false;
+        for l in txt.lines().map(str::trim) {
+            if l.starts_with('[') {
+                dedans = l == groupe;
+            } else if dedans {
+                if let Some(v) = l.strip_prefix(cle).and_then(|r| r.trim_start().strip_prefix('=')) {
+                    let v = v.trim().trim_matches('"').to_string();
+                    if !v.is_empty() {
+                        return Some(v);
+                    }
+                }
+            }
+        }
+        None
+    };
+    let kde = lire(h.join(".config/kdeglobals"), "[Icons]", "Theme");
+    let bureau = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_uppercase();
+    if kde.is_some() && (bureau.contains("KDE") || bureau.is_empty()) {
+        return kde;
+    }
+    // GNOME et dérivés : gsettings (gardé 5 s en mémoire), sinon réglages GTK
+    static GS: OnceLock<Mutex<(std::time::Instant, Option<String>)>> = OnceLock::new();
+    let gs = GS.get_or_init(|| Mutex::new((std::time::Instant::now() - std::time::Duration::from_secs(60), None)));
+    let mut g = gs.lock().unwrap();
+    if g.0.elapsed().as_secs() >= 5 {
+        g.1 = std::process::Command::new("gsettings")
+            .args(["get", "org.gnome.desktop.interface", "icon-theme"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().trim_matches('\'').to_string())
+            .filter(|v| !v.is_empty());
+        g.0 = std::time::Instant::now();
+    }
+    g.1.clone()
+        .or_else(|| lire(h.join(".config/gtk-3.0/settings.ini"), "[Settings]", "gtk-icon-theme-name"))
+        .or(kde)
+}
+
+/// Thèmes à parcourir : thème actif, ceux dont il hérite (Inherits=), puis les thèmes courants.
+fn themes() -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    let mut a_voir: Vec<String> = nom_theme_actif().into_iter().collect();
+    while let Some(t) = a_voir.pop() {
+        if v.contains(&t) || v.len() > 12 {
+            continue;
+        }
+        let herite = icon_roots()
+            .into_iter()
+            .map(|r| r.join(&t).join("index.theme"))
+            .find_map(|f| fs::read_to_string(f).ok())
+            .and_then(|txt| txt.lines().find_map(|l| l.trim().strip_prefix("Inherits=").map(str::to_string)));
+        v.push(t);
+        if let Some(h) = herite {
+            for x in h.split(',').rev() {
+                a_voir.push(x.trim().to_string());
+            }
+        }
+    }
+    for t in THEMES {
+        if !v.iter().any(|x| x == t) {
+            v.push(t.to_string());
+        }
+    }
+    v
+}
 
 fn parse_desktop(p: &Path) -> HashMap<String, String> {
     let mut m = HashMap::new();
@@ -143,11 +218,12 @@ fn icone_desktop(app: &str) -> Option<String> {
 pub fn icone_app(app: &str) -> Option<PathBuf> {
     static CACHE: OnceLock<Mutex<HashMap<String, Option<PathBuf>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(Default::default);
-    if let Some(v) = cache.lock().unwrap().get(app) {
+    let cle = format!("{app}|{}", nom_theme_actif().unwrap_or_default());   // nouveau thème = nouvelle recherche
+    if let Some(v) = cache.lock().unwrap().get(&cle) {
         return v.clone();
     }
     let r = chercher_icone_app(app);
-    cache.lock().unwrap().insert(app.to_string(), r.clone());
+    cache.lock().unwrap().insert(cle, r.clone());
     r
 }
 
@@ -163,8 +239,8 @@ fn chercher_icone_app(app: &str) -> Option<PathBuf> {
         }
     }
     for root in icon_roots() {
-        for theme in THEMES {
-            let base = root.join(theme);
+        for theme in themes() {
+            let base = root.join(&theme);
             if !base.is_dir() {
                 continue;
             }

@@ -103,5 +103,13 @@ pub fn revision() -> u64 {
             marque(&p, &mut h);
         }
     }
+    // thème d'icônes du système : le téléphone recharge ses icônes quand il change ou est régénéré
+    if let Some(t) = crate::apps::nom_theme_actif() {
+        t.hash(&mut h);
+        for r in [crate::apps::home().join(".local/share/icons"), std::path::PathBuf::from("/usr/share/icons")] {
+            marque(&r.join(&t), &mut h);
+            marque(&r.join(&t).join("index.theme"), &mut h);
+        }
+    }
     h.finish()
 }
