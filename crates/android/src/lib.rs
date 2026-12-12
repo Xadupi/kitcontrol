@@ -31,6 +31,11 @@ pub struct App {
     generation: u64,
     /// Textures d'avant la dernière modif, affichées le temps du rechargement.
     perimees: HashMap<String, Option<TextureHandle>>,
+    /// Images dont le chargement a échoué : nouvel essai après quelques secondes
+    /// (avant, un échec restait mémorisé et la pochette ne revenait jamais).
+    echecs: HashMap<String, Instant>,
+    /// Dernière pochette affichée (adresse du morceau, texture) : gardée même si la config change.
+    derniere_pochette: Option<(String, TextureHandle)>,
     /// Pagination de la grille de boutons.
     page: usize,
     glisse: f32,
@@ -97,7 +102,7 @@ impl App {
             s.animation_time = 0.0;
         });
 
-        Self { base, partage, icones: HashMap::new(), tx_icone, rx_icone, appui: None, flash: None, generation: 0, perimees: HashMap::new(), page: 0, glisse: 0.0, decalage: 0.0, anim_depuis: None, polices: Default::default() }
+        Self { base, partage, icones: HashMap::new(), tx_icone, rx_icone, appui: None, flash: None, generation: 0, perimees: HashMap::new(), echecs: HashMap::new(), derniere_pochette: None, page: 0, glisse: 0.0, decalage: 0.0, anim_depuis: None, polices: Default::default() }
     }
 
     fn poster(&self, chemin: String) {
@@ -117,6 +122,9 @@ impl App {
     fn texture_url(&mut self, ctx: &egui::Context, cle: String, url: String) -> Option<TextureHandle> {
         if let Some(t) = self.icones.get(&cle) {
             return t.clone().or_else(|| self.perimees.get(&cle).cloned().flatten());
+        }
+        if self.echecs.get(&cle).is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
+            return self.perimees.get(&cle).cloned().flatten();
         }
         self.icones.insert(cle.clone(), None);
         let (tx, ctx2) = (self.tx_icone.clone(), ctx.clone());
@@ -192,8 +200,18 @@ impl eframe::App for App {
             }
         }
         while let Ok((cle, img)) = self.rx_icone.try_recv() {
-            let tex = img.map(|i| ctx.load_texture(&cle, i, egui::TextureOptions::LINEAR));
-            self.icones.insert(cle, tex);
+            match img {
+                Some(i) => {
+                    let tex = ctx.load_texture(&cle, i, egui::TextureOptions::LINEAR);
+                    self.echecs.remove(&cle);
+                    self.icones.insert(cle, Some(tex));
+                }
+                None => {
+                    // échec : on oublie la demande pour la refaire plus tard
+                    self.icones.remove(&cle);
+                    self.echecs.insert(cle, Instant::now());
+                }
+            }
         }
         let (config, stats, hors_ligne, generation) = {
             let g = self.partage.lock().unwrap();
@@ -552,7 +570,13 @@ impl App {
             let cote = r.height() - 10.0;
             let px = ((cote * ui.ctx().pixels_per_point()).round() as u32).clamp(32, 512);
             let url = format!("{}/api/pochette?t={px}&v={}", self.base, encoder(&m.art));
-            if let Some(t) = self.texture_url(ui.ctx(), format!("pochette:{}@{px}", m.art), url) {
+            let tex = self.texture_url(ui.ctx(), format!("pochette:{}@{px}", m.art), url);
+            if let Some(t) = &tex {
+                self.derniere_pochette = Some((m.art.clone(), t.clone()));
+            }
+            // Pendant un rechargement (ou un échec passager), on garde la pochette de ce morceau
+            let tex = tex.or_else(|| self.derniere_pochette.as_ref().filter(|(a, _)| *a == m.art).map(|(_, t)| t.clone()));
+            if let Some(t) = tex {
                 let ir = Rect::from_min_size(Pos2::new(r.min.x + 5.0, r.min.y + 5.0), Vec2::splat(cote));
                 let mut forme = egui::epaint::RectShape::filled(ir, Rounding::same(6.0), Color32::WHITE);
                 forme.fill_texture_id = t.id();

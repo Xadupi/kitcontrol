@@ -20,6 +20,17 @@ pub fn adb(args: &[&str], timeout_s: u64) -> proc::Output {
     proc::run(&v, Duration::from_secs(timeout_s))
 }
 
+/// Démarre le serveur adb une fois, en réessayant si un autre programme le démarre au même moment.
+pub fn demarrer_adb() {
+    for essai in 0..5 {
+        if adb(&["start-server"], 15).ok {
+            return;
+        }
+        eprintln!("adb start-server a échoué (essai {}), nouvel essai", essai + 1);
+        std::thread::sleep(Duration::from_secs(2));
+    }
+}
+
 fn shell(cmd: &str) -> proc::Output {
     adb(&["shell", cmd], 10)
 }

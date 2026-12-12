@@ -173,7 +173,17 @@ fn musique_brut() -> Media {
         return Media::default();
     }
     let lignes: Vec<&str> = out.stdout.lines().filter(|l| !l.trim().is_empty()).collect();
-    let ligne = lignes.iter().find(|l| l.starts_with("Playing")).or(lignes.first()).copied().unwrap_or("");
+    // Un même morceau peut avoir deux lecteurs (ex. firefox sans pochette + plasma-browser-integration
+    // avec) : on préfère celui qui joue ET a une pochette, puis celui qui joue, puis le premier.
+    let a_pochette = |l: &&&str| l.rsplit('\t').next().is_some_and(|a| !a.trim().is_empty());
+    let ligne = lignes
+        .iter()
+        .filter(|l| l.starts_with("Playing"))
+        .find(a_pochette)
+        .or_else(|| lignes.iter().find(|l| l.starts_with("Playing")))
+        .or(lignes.first())
+        .copied()
+        .unwrap_or("");
     let mut it = ligne.splitn(5, '\t');
     let status = it.next().unwrap_or("").to_string();
     *LECTEUR.lock().unwrap() = it.next().unwrap_or("").to_string();

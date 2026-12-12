@@ -41,8 +41,14 @@ fn main() {
     match args.as_slice() {
         [] | ["--serve"] => {
             let port = conf::load().serveur.port;
-            std::thread::spawn(phone::surveiller);
-            std::thread::spawn(phone::luminosite);
+            // Un seul démarrage du serveur adb, AVANT les threads qui l'utilisent : lancés ensemble,
+            // ils démarraient chacun un serveur et l'un d'eux plantait (« could not install
+            // *smartsocket* listener: Address already in use », adb abort au démarrage du PC).
+            std::thread::spawn(|| {
+                phone::demarrer_adb();
+                std::thread::spawn(phone::luminosite);
+                phone::surveiller();
+            });
             std::thread::spawn(obs::surveiller);
             println!("KitControl {VERSION} sur http://127.0.0.1:{port}");
             if let Err(e) = http::servir(port) {
