@@ -5,6 +5,7 @@ mod actions;
 mod apps;
 mod conf;
 mod http;
+mod kituber;
 mod obs;
 mod phone;
 mod pochette;

@@ -668,6 +668,28 @@ impl Admin {
                     self.obs_sources = None;
                 }
             });
+            ui.menu_button("😺 Bouton KiTuber", |ui| {
+                ui.label(RichText::new("Le bouton s'allume selon l'état de KiTuber (qui doit être lancé)").small().color(GRIS));
+                let presets: [(&str, &str, &str); 10] = [
+                    ("Muet", "🔇", "@kituber muet"),
+                    ("Sourdine", "🔕", "@kituber sourdine"),
+                    ("Suivi du visage", "👀", "@kituber suivi"),
+                    ("Repos", "😐", "@kituber expression repos"),
+                    ("Sourire", "😊", "@kituber expression sourire"),
+                    ("Étonné", "😮", "@kituber expression etonne"),
+                    ("Fâché", "😠", "@kituber expression fache"),
+                    ("Triste", "😢", "@kituber expression triste"),
+                    ("Concentré", "😑", "@kituber expression concentre"),
+                    ("Parle", "💬", "@kituber expression parle"),
+                ];
+                for (lib, ico, cmd) in presets {
+                    if ui.button(format!("{ico}  {lib}")).clicked() {
+                        let id = self.id_unique(&format!("kituber-{lib}"));
+                        self.lignes.push(Ligne { action: Action { id, label: lib.into(), icone: ico.into(), cmd: split_cmd(cmd) }, cmd: cmd.into() });
+                        ui.close_menu();
+                    }
+                }
+            });
             if ui.button("📦 Ajouter une application…").clicked() {
                 self.recherche.clear();
                 self.charger_apps(ui.ctx());
@@ -686,7 +708,7 @@ impl Admin {
             ui.checkbox(&mut self.cfg.affichage.afficher_libelles, "Afficher les libellés");
         });
         ui.label(
-            RichText::new("Commande : comme dans un terminal. Actions intégrées : @touche lecture|suivant|precedent|muet|volume+|volume-, @verrouiller, @admin, @obs enregistrer|diffuser|pause|replay|scene <nom>|muet <source>|cacher <source>")
+            RichText::new("Commande : comme dans un terminal. Actions intégrées : @touche lecture|suivant|precedent|muet|volume+|volume-, @verrouiller, @admin, @obs enregistrer|diffuser|pause|replay|scene <nom>|muet <source>|cacher <source>, @kituber muet|sourdine|suivi|expression <nom> (repos, sourire, etonne, fache, triste, concentre, parle… ; même bouton = retour en auto)")
                 .small()
                 .weak(),
         );

@@ -88,7 +88,13 @@ impl Collecteur {
             plugged,
             uptime: System::uptime(),
             media: if cfg.affichage.musique { musique() } else { Media::default() },
+            actifs: actifs(cfg),
             obs: crate::obs::etat(),
+            kituber: if cfg.actions.iter().any(|a| a.cmd.first().map(String::as_str) == Some("@kituber")) {
+                crate::kituber::etat()
+            } else {
+                None
+            },
         }
     }
 
@@ -193,4 +199,54 @@ fn musique_brut() -> Media {
         artist: it.next().unwrap_or("").to_string(),
         art: it.next().unwrap_or("").trim().to_string(),
     }
+}
+
+
+/// Boutons bascule allumés : ceux dont la commande coupe/rétablit un son (état lu dans PipeWire)
+/// ou lance/met en pause la lecture.
+fn actifs(cfg: &Config) -> Vec<String> {
+    let mut muets: std::collections::HashMap<String, bool> = Default::default();
+    let mut lecture: Option<bool> = None;
+    let mut out = Vec::new();
+    for a in &cfg.actions {
+        let c: Vec<&str> = a.cmd.iter().map(String::as_str).collect();
+        let actif = match c.as_slice() {
+            ["wpctl", "set-mute", cible, "toggle"] => Some(muet(&mut muets, cible)),
+            ["@touche", "muet"] => Some(muet(&mut muets, "@DEFAULT_AUDIO_SINK@")),
+            ["@touche", "lecture"] => Some(*lecture.get_or_insert_with(en_lecture)),
+            _ => None,
+        };
+        if actif == Some(true) {
+            out.push(a.id.clone());
+        }
+    }
+    out
+}
+
+#[cfg(not(windows))]
+fn muet(cache: &mut std::collections::HashMap<String, bool>, cible: &str) -> bool {
+    *cache.entry(cible.to_string()).or_insert_with(|| {
+        crate::proc::run(&["wpctl", "get-volume", cible], Duration::from_secs(2)).stdout.contains("[MUTED]")
+    })
+}
+
+#[cfg(windows)]
+fn muet(_: &mut std::collections::HashMap<String, bool>, _: &str) -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+fn en_lecture() -> bool {
+    let l = lecteur_courant();
+    let mut args = vec!["playerctl"];
+    if !l.is_empty() {
+        args.extend(["-p", l.as_str()]);
+    }
+    args.push("status");
+    crate::proc::run(&args, Duration::from_secs(2)).stdout.trim() == "Playing"
+}
+
+#[cfg(windows)]
+fn en_lecture() -> bool {
+    false
 }

@@ -1,6 +1,6 @@
 # Paquet Arch Linux de KitControl — construit par packaging/build-all.sh
 pkgname=kitcontrol
-pkgver=1.6.1
+pkgver=1.7.0
 pkgrel=1
 pkgdesc="Un vieux téléphone Android en écran de contrôle USB du PC"
 arch=('x86_64')

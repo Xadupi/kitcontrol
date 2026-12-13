@@ -1,6 +1,6 @@
 //! Exécution des boutons d'action, dont les actions intégrées multiplateformes :
 //!   ["@touche", "lecture|suivant|precedent|muet|volume+|volume-"], ["@admin"], ["@verrouiller"],
-//!   ["@obs", …] (voir obs.rs)
+//!   ["@obs", …] (voir obs.rs), ["@kituber", …] (voir kituber.rs)
 
 use crate::proc;
 #[cfg(not(windows))]
@@ -13,6 +13,7 @@ pub fn executer(cmd: &[String]) -> std::io::Result<()> {
             Ok(())
         }
         Some("@admin") => proc::spawn(&[proc::sibling_exe("kitcontrol-admin")]),
+        Some("@kituber") => crate::kituber::executer(&cmd[1..]).map_err(std::io::Error::other),
         Some("@obs") => crate::obs::executer(&crate::conf::load().serveur, &cmd[1..]).map_err(std::io::Error::other),
         Some("@verrouiller") => {
             verrouiller();

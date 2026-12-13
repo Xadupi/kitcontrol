@@ -47,6 +47,14 @@ et réapplique luminosité/rotation à chaque rebranchement (`phone::surveiller`
   `["@obs","enregistrer|diffuser|pause|replay|camera-virtuelle|scene <nom>|muet <source>|cacher <source>"]`
   (obs-websocket v5, `crates/server/src/obs.rs`, réglages `serveur.obs*` ; l'état OBS est
   dans `Stats.obs` et allume les boutons @obs / le voyant REC-LIVE du téléphone).
+  `["@kituber","muet|sourdine|suivi|expression <nom>"]` : télécommande de KiTuber
+  (`crates/server/src/kituber.rs` → `http://127.0.0.1:45891`, jeton `X-KiTuber-Token` lu dans
+  `<config>/kituber/ipc.token`). État dans `Stats.kituber` (interrogé seulement si un bouton
+  @kituber existe) ; le téléphone allume ces boutons (couleur d'accent). Même expression = retour en auto.
+  Les expressions « sourire, etonne, fache, triste, concentre » n'existent qu'avec le suivi du visage actif.
+- Boutons bascule : `Stats.actifs` = ids des boutons « allumés » (`stats::actifs`) : `wpctl set-mute <cible> toggle`
+  et `@touche muet` (état lu par `wpctl get-volume`), `@touche lecture` (`playerctl status`). Linux seulement.
+  Après un appui, le téléphone relit les mesures ~150 ms plus tard (`Partage::relire`) au lieu d'attendre la période.
 - Icône : émoji/texte, fichier de `icons/`, ou `app:<id .desktop>` (thèmes freedesktop).
   Les images sont rendues en PNG par le serveur (`/api/icone?v=…&t=<px>`).
 

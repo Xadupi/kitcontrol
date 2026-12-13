@@ -194,6 +194,7 @@ impl Config {
                     label: a.label.clone(),
                     icone: a.icone.clone(),
                     obs: if a.cmd.first().map(String::as_str) == Some("@obs") { a.cmd[1..].join(" ") } else { String::new() },
+                    kituber: if a.cmd.first().map(String::as_str) == Some("@kituber") { a.cmd[1..].join(" ") } else { String::new() },
                 })
                 .collect(),
         }
@@ -216,6 +217,8 @@ pub struct PublicAction {
     pub icone: String,
     /// Commande OBS du bouton (« enregistrer », « scene Jeu »…) : le téléphone l'allume selon l'état d'OBS.
     pub obs: String,
+    /// Commande KiTuber du bouton (« muet », « expression sourire »…) : allumé selon l'état de KiTuber.
+    pub kituber: String,
 }
 
 // ------------------------------------------------------------------ mesures
@@ -238,6 +241,21 @@ pub struct Stats {
     pub uptime: u64,
     pub media: Media,
     pub obs: Option<ObsEtat>,
+    /// État de KiTuber (None s'il ne tourne pas ou qu'aucun bouton @kituber n'existe).
+    pub kituber: Option<KituberEtat>,
+    /// Boutons bascule actuellement « allumés » (ids) : son ou micro coupé (`wpctl set-mute … toggle`,
+    /// `@touche muet`), lecture en cours (`@touche lecture`).
+    pub actifs: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct KituberEtat {
+    pub muet: bool,
+    pub sourdine: bool,
+    pub suivi: bool,
+    /// Expression forcée, vide en automatique.
+    pub expression: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

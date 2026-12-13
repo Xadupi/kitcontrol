@@ -18,6 +18,8 @@ struct Partage {
     stats: Option<Stats>,
     hors_ligne: bool,
     generation: u64,
+    /// Un bouton vient d'être pressé : relire l'état tout de suite (boutons bascule allumés/éteints).
+    relire: bool,
 }
 
 pub struct App {
@@ -77,7 +79,8 @@ impl App {
                     let g = p.lock().unwrap();
                     g.config.as_ref().map(|c| c.affichage.rafraichissement_ms).unwrap_or(2000).max(500)
                 };
-                if derniere_mesure.elapsed() >= Duration::from_millis(periode) {
+                let relire = std::mem::take(&mut p.lock().unwrap().relire);
+                if relire || derniere_mesure.elapsed() >= Duration::from_millis(periode) {
                     derniere_mesure = Instant::now();
                     let r = ag.get(&format!("{b}/api/stats")).call().and_then(|r| Ok(r.into_json::<Stats>()?));
                     let mut g = p.lock().unwrap();
@@ -93,7 +96,13 @@ impl App {
                     p.lock().unwrap().hors_ligne = true;
                     ctx.request_repaint();
                 }
-                std::thread::sleep(Duration::from_millis(500));
+                // attente de 500 ms, écourtée si un bouton est pressé
+                for _ in 0..10 {
+                    if p.lock().unwrap().relire {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
             }
         });
 
@@ -107,8 +116,12 @@ impl App {
 
     fn poster(&self, chemin: String) {
         let url = format!("{}{chemin}", self.base);
+        let p = self.partage.clone();
         std::thread::spawn(move || {
             let _ = agent().post(&url).call();
+            // laisse l'appli pilotée appliquer le changement (KiTuber : prochaine image), puis relit l'état
+            std::thread::sleep(Duration::from_millis(150));
+            p.lock().unwrap().relire = true;
         });
     }
 
@@ -463,10 +476,24 @@ impl App {
                     _ => false,
                 }
             });
+            // Bouton KiTuber allumé quand son état est actif (muet, sourdine, suivi, expression forcée)
+            let actif_kit = stats.and_then(|s| s.kituber.as_ref()).is_some_and(|k| {
+                let (c, arg) = act.kituber.split_once(' ').unwrap_or((act.kituber.as_str(), ""));
+                match c {
+                    "muet" => k.muet,
+                    "sourdine" => k.sourdine,
+                    "suivi" => k.suivi,
+                    "expression" => !arg.is_empty() && k.expression == arg,
+                    _ => false,
+                }
+            });
+            let actif_bascule = stats.is_some_and(|s| s.actifs.iter().any(|x| x == &act.id));
             let fond = if appuye {
                 th.accent
             } else if flash {
                 Color32::from_rgb(46, 125, 79)
+            } else if actif_kit || actif_bascule {
+                th.accent.gamma_multiply(0.55)
             } else if actif_obs {
                 th.rouge.gamma_multiply(0.55)
             } else {
