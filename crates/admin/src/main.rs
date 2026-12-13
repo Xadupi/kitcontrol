@@ -695,7 +695,10 @@ impl Admin {
                 self.charger_apps(ui.ctx());
                 self.fenetre = Fenetre::Appli;
             }
-            ui.separator();
+        });
+        ui.add_space(6.0);
+        // disposition de la grille : rangée à part (sinon elle se coupe au milieu des boutons d'ajout)
+        ui.horizontal_wrapped(|ui| {
             ui.label("Colonnes");
             ui.add(egui::DragValue::new(&mut self.cfg.affichage.colonnes_boutons).range(1..=12));
             ui.label("Rangées");
@@ -707,11 +710,24 @@ impl Admin {
             .on_hover_text("Rangées visibles sans défiler (Auto : selon la taille de l'écran). Les boutons en plus vont dans la place libre à gauche, puis sur d'autres pages (glisser).");
             ui.checkbox(&mut self.cfg.affichage.afficher_libelles, "Afficher les libellés");
         });
-        ui.label(
-            RichText::new("Commande : comme dans un terminal. Actions intégrées : @touche lecture|suivant|precedent|muet|volume+|volume-, @verrouiller, @admin, @obs enregistrer|diffuser|pause|replay|scene <nom>|muet <source>|cacher <source>, @kituber muet|sourdine|suivi|expression <nom> (repos, sourire, etonne, fache, triste, concentre, parle… ; même bouton = retour en auto)")
-                .small()
-                .weak(),
-        );
+        ui.add_space(4.0);
+        egui::CollapsingHeader::new(RichText::new("Commandes : comme dans un terminal, ou actions intégrées…").small().color(GRIS))
+            .id_salt("aide-actions")
+            .show(ui, |ui| {
+                for (cmd, quoi) in [
+                    ("@touche", "lecture | suivant | precedent | muet | volume+ | volume-"),
+                    ("@verrouiller", "verrouille la session"),
+                    ("@admin", "ouvre ces réglages"),
+                    ("@obs", "enregistrer | diffuser | pause | replay | scene <nom> | muet <source> | cacher <source>"),
+                    ("@kituber", "muet | sourdine | suivi | expression <nom> (repos, sourire, etonne, fache, triste, concentre, parle…)"),
+                ] {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(cmd).small().monospace());
+                        ui.label(RichText::new(quoi).small().weak());
+                    });
+                }
+                ui.label(RichText::new("Les boutons bascule (son/micro coupé, lecture, OBS, KiTuber) s'allument sur le téléphone quand ils sont actifs.").small().weak());
+            });
     }
 
     fn section_specs(&mut self, ui: &mut egui::Ui) {
